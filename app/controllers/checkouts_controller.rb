@@ -1,4 +1,14 @@
 class CheckoutsController < ApplicationController
+  before_action :authorize_checkout_action
+
+  def authorize_checkout_action
+    unless Current.account.is_a?(User) && Current.user.customer?
+      skip_authorization
+      return
+    end
+
+    authorize :checkout, action_name == "new" || action_name == "create" ? :create? : :show?
+  end
   before_action :require_customer
 
   def new

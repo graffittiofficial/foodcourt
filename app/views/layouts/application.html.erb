@@ -38,6 +38,15 @@
           <% if Current.account&.admin? %>
             <%= link_to "Administration", admin_root_path %>
           <% end %>
+          <% if Current.account.present? %>
+            <%= link_to notifications_path, class: "inline-flex items-center gap-1" do %>
+              Notifications
+              <% if notification_unread_count.positive? %>
+                <span class="rounded-full bg-orange-700 px-2 py-0.5 text-xs font-bold text-white" aria-label="<%= notification_unread_count %> unread"><%= notification_unread_count %></span>
+              <% end %>
+            <% end %>
+            <%= link_to "Notification settings", notification_settings_path %>
+          <% end %>
           <% if Current.account.is_a?(User) && Current.user.organization_admin? %>
             <%= link_to "Organization", organization_admin_root_path %>
             <%= link_to "Restaurants", organization_admin_restaurants_path %>

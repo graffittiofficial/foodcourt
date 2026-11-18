@@ -6,6 +6,7 @@ module Staff
       @orders = current_restaurant.orders.includes(:order_items, :user)
         .includes(:checkout_group)
         .order(created_at: :desc)
+      @orders = policy_scope(@orders)
     end
 
     def show
@@ -33,6 +34,7 @@ module Staff
 
     def advance
       if @order.advance_status
+        Notifications::Publisher.order_status_changed(@order)
         redirect_to staff_order_path(@order), notice: "Order advanced to #{@order.status.humanize}."
       else
         redirect_to staff_order_path(@order), alert: @order.errors.full_messages.to_sentence
@@ -47,6 +49,7 @@ module Staff
       end
 
       if cancelled
+        Notifications::Publisher.order_status_changed(@order)
         redirect_to staff_order_path(@order), notice: "Order cancelled."
       else
         redirect_to staff_order_path(@order), alert: @order.errors.full_messages.to_sentence

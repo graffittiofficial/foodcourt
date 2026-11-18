@@ -5,6 +5,7 @@ module OrganizationAdmin
     def index
       @query = params[:q].to_s.strip
       @restaurants = Search::Filter.restaurants(current_organization.restaurants.order(:name), @query)
+      @restaurants = policy_scope(@restaurants)
     end
 
     def new

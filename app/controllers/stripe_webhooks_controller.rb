@@ -1,4 +1,5 @@
 class StripeWebhooksController < ApplicationController
+  skip_after_action :verify_pundit_authorization
   skip_before_action :require_authentication
   skip_forgery_protection
 

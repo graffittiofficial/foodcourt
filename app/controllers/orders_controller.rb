@@ -1,11 +1,21 @@
 class OrdersController < ApplicationController
+  before_action :authorize_customer_order, only: :show
+
+  def authorize_customer_order
+    unless Current.account.is_a?(User) && Current.user.customer?
+      skip_authorization
+      return
+    end
+
+    authorize policy_scope(Order).find(params[:id]), :show?
+  end
   before_action :require_customer
   before_action :set_order, only: :show
 
   def index
     @query = params[:q].to_s.strip
     @orders = Search::Filter.orders(
-      Current.account.orders.includes(
+      policy_scope(Order).includes(
         :order_items,
         { restaurant: :photo_attachment },
         checkout_group: :restaurant

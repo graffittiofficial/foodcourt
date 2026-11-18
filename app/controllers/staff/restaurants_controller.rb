@@ -4,6 +4,7 @@ module Staff
 
     def index
       @restaurants = available_restaurants.includes(:organization).order(:name)
+      @restaurants = policy_scope(@restaurants)
     end
 
     def select

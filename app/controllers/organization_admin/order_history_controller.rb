@@ -30,6 +30,7 @@ module OrganizationAdmin
       @total_pages = [ (@total_count + PAGE_SIZE - 1) / PAGE_SIZE, 1 ].max
       @page = [ page_number, @total_pages ].min
       @orders = orders.limit(PAGE_SIZE).offset((@page - 1) * PAGE_SIZE)
+      @orders = policy_scope(@orders)
       @query_params = request.query_parameters.except("page")
     rescue ArgumentError, TypeError
       head :bad_request

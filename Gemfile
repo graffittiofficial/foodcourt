@@ -27,6 +27,7 @@ gem "stripe", "~> 18.0"
 gem "sidekiq", "~> 8.0"
 gem "sidekiq-cron", "~> 2.3"
 gem "csv"
+gem "pundit", "~> 2.4"
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
@@ -72,4 +73,3 @@ group :test do
   gem "selenium-webdriver"
   gem "simplecov", "~> 0.22"
 end
-

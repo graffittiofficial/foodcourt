@@ -25,5 +25,11 @@ Sidekiq.configure_server do |config|
       class: "ExpireReportsJob",
       queue: "default"
     )
+    Sidekiq::Cron::Job.create(
+      name: "Purge expired notifications",
+      cron: "0 4 * * *",
+      class: "PurgeExpiredNotificationsJob",
+      queue: "default"
+    )
   end
 end

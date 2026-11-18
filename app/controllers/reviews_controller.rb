@@ -1,6 +1,7 @@
 class ReviewsController < ApplicationController
   before_action :require_customer
   before_action :set_review, only: %i[update destroy]
+  before_action :authorize_review_action
 
   def create
     order = Current.account.orders.find(params[:order_id])
@@ -30,6 +31,20 @@ class ReviewsController < ApplicationController
   end
 
   private
+
+  def authorize_review_action
+    unless Current.account.is_a?(User) && Current.user.customer?
+      skip_authorization
+      return
+    end
+
+    if action_name == "create"
+      order = policy_scope(Order).find(params[:order_id])
+      authorize order, :review?
+    else
+      authorize policy_scope(Review).find(params[:id]), "#{action_name}?"
+    end
+  end
 
   def require_customer
     return if Current.account.is_a?(User) && Current.account.customer?

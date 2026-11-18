@@ -29,7 +29,15 @@ module OrganizationAdmin
       membership = RestaurantMembership.joins(:restaurant)
         .where(restaurants: { organization_id: current_organization.id })
         .find(params[:id])
+      user = membership.user
+      organization = membership.restaurant.organization
+      membership_id = membership.id
       membership.destroy!
+      Notifications::Publisher.membership_removed(
+        user,
+        organization,
+        event_key: "restaurant-membership:#{membership_id}:removed"
+      )
       redirect_to organization_admin_staff_index_path, notice: "Restaurant staff access removed."
     end
 
@@ -37,12 +45,15 @@ module OrganizationAdmin
 
     def load_staff_data
       @restaurants = current_organization.restaurants.order(:name)
+      @restaurants = policy_scope(@restaurants)
       @memberships = RestaurantMembership.joins(:restaurant)
         .includes(:user, :restaurant)
         .where(restaurants: { organization_id: current_organization.id })
         .order("users.email_address", "restaurants.name")
-      @invitations = current_organization.invitations.outstanding.staff
+      @memberships = policy_scope(@memberships)
+      @invitations = policy_scope(current_organization.invitations.outstanding.staff
         .includes(:invitation_restaurants, :restaurants)
+      )
     end
   end
 end

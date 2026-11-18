@@ -15,6 +15,7 @@ module Reports
     def self.fail_report(report, message)
       Rails.logger.error("Report #{report.id} failed before generation: #{message}")
       report.update!(status: :failed, error_message: message)
+      Notifications::Publisher.report_failed(report)
     end
     private_class_method :fail_report
   end

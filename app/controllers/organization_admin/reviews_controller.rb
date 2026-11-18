@@ -6,6 +6,7 @@ module OrganizationAdmin
         .includes(:user, :order, :reviewable)
         .order(created_at: :desc, id: :desc)
       @reviews = Search::Filter.reviews(scoped_reviews, @query).limit(100)
+      @reviews = policy_scope(@reviews)
     end
   end
 end

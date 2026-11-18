@@ -8,6 +8,7 @@ module Admin
         Restaurant.includes(:photo_attachment).order(:name),
         @query
       )
+      @restaurants = policy_scope(@restaurants)
     end
 
     def new
@@ -54,6 +55,7 @@ module Admin
       redirect_to link.url, allow_other_host: true
     rescue StripeGateway::ConfigurationError, Stripe::StripeError, ActiveRecord::RecordInvalid => error
       Rails.logger.error("Stripe onboarding failed for restaurant #{@restaurant.id}: #{error.class}: #{error.message}")
+      Notifications::Publisher.stripe_action_needed(@restaurant)
       redirect_to edit_admin_restaurant_path(@restaurant), alert: "Stripe onboarding could not be started. Please try again later."
     end
 
@@ -91,9 +93,11 @@ module Admin
         @restaurant.update!(stripe_account_onboarded_at: Time.current) unless @restaurant.stripe_connected?
       else
         flash.now[:alert] = "Stripe still requires onboarding details before this restaurant can accept online orders."
+        Notifications::Publisher.stripe_action_needed(@restaurant)
       end
     rescue StripeGateway::ConfigurationError, Stripe::StripeError => error
       Rails.logger.error("Stripe onboarding status failed for restaurant #{@restaurant.id}: #{error.class}: #{error.message}")
+      Notifications::Publisher.stripe_action_needed(@restaurant)
       flash.now[:alert] = "Stripe account status could not be checked. Please try again."
     end
   end

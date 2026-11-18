@@ -1,8 +1,35 @@
 module Staff
   class BaseController < ApplicationController
+    private
+
+    def authorize_staff_workspace
+      authorize :staff_workspace, :access?
+      authorize Current.restaurant, :update? if Current.restaurant
+      collection = {
+        "restaurants" => Restaurant,
+        "orders" => Order,
+        "menu_items" => MenuItem
+      }[controller_name]
+      policy_scope(collection) if action_name == "index" && collection
+
+      case [ controller_name, action_name ]
+      when [ "restaurants", "select" ]
+        authorize policy_scope(Restaurant).find(params[:id]), :update?
+      when [ "orders", "new" ], [ "orders", "create" ]
+        authorize Order.new(restaurant: Current.restaurant), :create?
+      when [ "orders", "show" ], [ "orders", "advance" ], [ "orders", "cancel" ]
+        authorize policy_scope(Order).find(params[:id]), "#{action_name}?"
+      when [ "menu_items", "new" ], [ "menu_items", "create" ]
+        authorize MenuItem.new(restaurant: Current.restaurant), :create?
+      when [ "menu_items", "edit" ], [ "menu_items", "update" ], [ "menu_items", "archive" ]
+        item = policy_scope(MenuItem).where(restaurant_id: Current.restaurant.id).find(params[:id])
+        authorize item, action_name == "archive" ? :archive? : action_name == "edit" ? :edit? : :update?
+      end
+    end
     before_action :require_staff
     before_action :set_current_organization
     before_action :set_current_restaurant
+    before_action :authorize_staff_workspace
 
     private
 

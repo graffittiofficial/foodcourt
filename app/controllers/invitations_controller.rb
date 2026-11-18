@@ -2,6 +2,7 @@ class InvitationsController < ApplicationController
   allow_unauthenticated_access
   before_action :resume_session
   before_action :set_invitation
+  before_action :authorize_invitation
 
   def show
     return render_expired unless @invitation.active?
@@ -18,7 +19,7 @@ class InvitationsController < ApplicationController
       return redirect_to new_session_path, notice: "Sign in with the invited email address to accept this invitation."
     end
     if AdminAccount.exists?(email_address: @invitation.email_address)
-      return redirect_to root_path, alert: "This email address belongs to a platform admin and cannot receive a User invitation."
+      redirect_to root_path, alert: "This email address belongs to a platform admin and cannot receive a User invitation."
     end
   end
 
@@ -43,6 +44,7 @@ class InvitationsController < ApplicationController
       password: params.dig(:user, :password),
       password_confirmation: params.dig(:user, :password_confirmation)
     )
+    Notifications::Publisher.invitation_accepted(@invitation, invited_user: @user)
     start_new_session_for(@user) unless existing_user
     redirect_to after_authentication_url, notice: "Invitation accepted."
   rescue ActiveRecord::RecordInvalid => error
@@ -56,6 +58,10 @@ class InvitationsController < ApplicationController
   def set_invitation
     digest = Digest::SHA256.hexdigest(params[:token].to_s)
     @invitation = Invitation.find_by!(token_digest: digest)
+  end
+
+  def authorize_invitation
+    authorize @invitation, action_name == "create" ? :accept? : :show?
   end
 
   def render_expired

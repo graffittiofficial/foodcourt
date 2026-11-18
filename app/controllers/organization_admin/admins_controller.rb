@@ -18,6 +18,11 @@ module OrganizationAdmin
       membership = current_organization.organization_memberships.find(params[:id])
       membership.destroy
       if membership.destroyed?
+        Notifications::Publisher.membership_removed(
+          membership.user,
+          membership.organization,
+          event_key: "organization-membership:#{membership.id}:removed"
+        )
         redirect_to organization_admin_admins_path, notice: "Organization admin access removed."
       else
         redirect_to organization_admin_admins_path, alert: membership.errors.full_messages.to_sentence
@@ -28,7 +33,8 @@ module OrganizationAdmin
 
     def load_admin_data
       @memberships = current_organization.organization_memberships.includes(:user).order("users.email_address")
-      @invitations = current_organization.invitations.outstanding.organization_admin
+      @memberships = policy_scope(@memberships)
+      @invitations = policy_scope(current_organization.invitations.outstanding.organization_admin)
     end
   end
 end

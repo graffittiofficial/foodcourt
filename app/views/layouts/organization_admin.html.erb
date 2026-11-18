@@ -27,6 +27,10 @@ end %>
   { label: "Tools", links: [
     { label: "Search", path: search_path, icon: :search },
     { label: "Reports", path: reports_path, active_prefix: "/reports", icon: :reports }
+  ] },
+  { label: "Updates", links: [
+    { label: notification_unread_count.positive? ? "Notifications (#{notification_unread_count})" : "Notifications", path: notifications_path, icon: :notifications },
+    { label: "Notification settings", path: notification_settings_path, icon: :settings }
   ] }
 ] %>
 <% navigation_groups << { label: "Restaurant operations", links: organization_staff_links } if organization_staff_links.any? %>

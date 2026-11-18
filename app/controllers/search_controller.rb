@@ -1,4 +1,5 @@
 class SearchController < ApplicationController
+  before_action -> { authorize :search, :index? }, only: :index
   layout :search_layout
   allow_unauthenticated_access
   before_action :resume_session

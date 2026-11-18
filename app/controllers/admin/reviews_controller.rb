@@ -6,6 +6,7 @@ module Admin
         Review.includes(:user, :order, :reviewable).order(created_at: :desc),
         @query
       ).limit(100)
+      @reviews = policy_scope(@reviews)
     end
 
     def destroy

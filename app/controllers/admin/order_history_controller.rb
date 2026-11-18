@@ -6,21 +6,23 @@ module Admin
     def index
       return head(:bad_request) unless valid_filters?
 
-      @range = params[:range].presence
+      @range = params[:range].presence || "7"
       @created_on = params[:created_on].present? ? Date.iso8601(params[:created_on]) : nil
       @status = params[:status].presence
       @delivery_status = params[:delivery_status].presence
       @restaurant_id = params[:restaurant_id].presence
       @query = params[:q].to_s.strip
-      @filters_active = [ @query, @range, @created_on, @status, @delivery_status, @restaurant_id ].any?(&:present?)
+      @restaurants = policy_scope(Restaurant.order(:name))
+      @filters_active = [ @query, @created_on, @status, @delivery_status, @restaurant_id ].any?(&:present?) || @range != "7"
 
       orders = Order.includes(:restaurant, :user, :checkout_group, :order_items)
         .order(created_at: :desc, id: :desc)
-      if @range
+      if @created_on
+        orders = orders.where(created_at: @created_on.in_time_zone.beginning_of_day...(@created_on + 1).in_time_zone.beginning_of_day)
+      else
         start_date = Time.zone.today - (DATE_RANGES.fetch(@range) - 1)
         orders = orders.where(created_at: start_date.in_time_zone.beginning_of_day...(Time.zone.tomorrow.beginning_of_day))
       end
-      orders = orders.where(created_at: @created_on.in_time_zone.beginning_of_day...(@created_on + 1).in_time_zone.beginning_of_day) if @created_on
       orders = orders.where(status: @status) if @status
       orders = Search::Filter.orders(orders, @query)
       if @delivery_status
@@ -28,6 +30,7 @@ module Admin
       end
       orders = orders.where(restaurant_id: @restaurant_id) if @restaurant_id
 
+      orders = policy_scope(orders)
       @total_count = orders.count
       @total_pages = [ (@total_count.to_f / PAGE_SIZE).ceil, 1 ].max
       @page = [ page_number, @total_pages ].min
@@ -46,7 +49,7 @@ module Admin
       return false if params[:created_on].present? && !valid_date?(params[:created_on])
       restaurant_id = params[:restaurant_id].to_s
       return false if params[:restaurant_id].present? &&
-        (!restaurant_id.match?(/\A[1-9]\d*\z/) || !Restaurant.exists?(id: restaurant_id))
+        (!restaurant_id.match?(/\A[1-9]\d*\z/) || !policy_scope(Restaurant).exists?(id: restaurant_id))
 
       true
     end

@@ -10,6 +10,7 @@ module Staff
         .sum("order_items.unit_price * order_items.quantity")
       @recent_orders = restaurant_orders.includes(:order_items, :user, :checkout_group)
         .order(created_at: :desc).limit(10)
+      @recent_orders = policy_scope(@recent_orders)
     end
   end
 end

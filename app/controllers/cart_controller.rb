@@ -1,4 +1,9 @@
 class CartController < ApplicationController
+  before_action :authorize_basket_action
+
+  def authorize_basket_action
+    authorize :shopping_basket, "#{action_name}?"
+  end
   allow_unauthenticated_access
 
   def show

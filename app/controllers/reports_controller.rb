@@ -1,7 +1,6 @@
 class ReportsController < ApplicationController
+  before_action :authorize_report_action
   before_action :require_management_access
-  before_action :set_report, only: %i[show download]
-
   def index
     load_index_data
   end
@@ -59,18 +58,26 @@ class ReportsController < ApplicationController
 
   private
 
+  def authorize_report_action
+    unless Current.user.is_a?(User) && (Current.user.staff? || Current.user.organization_admin?)
+      skip_authorization
+      return
+    end
+
+    case action_name
+    when "create"
+      organization, restaurant = Reports::Access.resolve_scope(Current.user, params[:scope])
+      authorize Report.new(organization: organization, restaurant: restaurant), :create?
+    when "show", "download"
+      @report = policy_scope(Report).find(params[:id])
+      authorize @report, action_name == "download" ? :download? : :show?
+    end
+  end
+
   def require_management_access
     return if Current.user.is_a?(User) && (Current.user.staff? || Current.user.organization_admin?)
 
     head :forbidden
-  end
-
-  def set_report
-    organization_ids = Reports::Access.organizations_for(Current.user).select(:id)
-    restaurant_ids = Reports::Access.restaurants_for(Current.user).select(:id)
-    @report = Report.where(organization_id: organization_ids, restaurant_id: nil)
-      .or(Report.where(restaurant_id: restaurant_ids))
-      .find(params[:id])
   end
 
   def load_index_data
@@ -80,17 +87,11 @@ class ReportsController < ApplicationController
       organization, restaurant = Reports::Access.resolve_scope(Current.user, key)
       [ key, Reports::Access.users_for_scope(organization: organization, restaurant: restaurant).to_a ]
     end
-    @reports = Report.where(
-      organization_id: Reports::Access.organizations_for(Current.user).select(:id),
-      restaurant_id: nil
-    ).or(Report.where(restaurant_id: Reports::Access.restaurants_for(Current.user).select(:id)))
+    @reports = policy_scope(Report)
       .includes(:requester, :organization, :restaurant)
       .newest_first
       .limit(100)
-    @schedules = ReportSchedule.where(
-      organization_id: Reports::Access.organizations_for(Current.user).select(:id),
-      restaurant_id: nil
-    ).or(ReportSchedule.where(restaurant_id: Reports::Access.restaurants_for(Current.user).select(:id)))
+    @schedules = policy_scope(ReportSchedule)
       .includes(:organization, :restaurant, :user, :recipients)
       .order(:next_run_at)
     default_organization, = Reports::Access.resolve_scope(Current.user, @selected_scope) if @selected_scope

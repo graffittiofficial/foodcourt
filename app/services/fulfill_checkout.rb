@@ -62,6 +62,7 @@ class FulfillCheckout
               unit_price: item.unit_price
             )
           end
+          Notifications::Publisher.paid_order(order)
         end
       end
     end

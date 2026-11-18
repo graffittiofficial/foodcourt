@@ -8,6 +8,7 @@ module OrganizationAdmin
       today_orders = orders.where(created_at: Time.zone.today.all_day)
 
       @restaurants = current_organization.restaurants.order(:name)
+      @restaurants = policy_scope(@restaurants)
       @restaurant_order_counts = Order.joins(:restaurant)
         .where(restaurants: { organization_id: current_organization.id })
         .group(:restaurant_id).count
@@ -17,6 +18,7 @@ module OrganizationAdmin
         .sum("order_items.unit_price * order_items.quantity")
       @recent_orders = orders.includes(:restaurant, :order_items, :user, :checkout_group)
         .order(created_at: :desc).limit(10)
+      @recent_orders = policy_scope(@recent_orders)
 
       load_chart_data
     end

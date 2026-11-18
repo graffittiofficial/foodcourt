@@ -7,6 +7,7 @@ class ReportScheduleRunnerJob < ApplicationJob
         unless schedule.manageable_by?(schedule.user)
           Rails.logger.warn("Disabling report schedule #{schedule.id}: owner no longer has access.")
           schedule.update!(active: false)
+          Notifications::Publisher.report_schedule_access_lost(schedule)
           next
         end
 

@@ -4,6 +4,7 @@ module Staff
 
     def index
       @menu_items = current_restaurant.menu_items.active.order(:name)
+      @menu_items = policy_scope(@menu_items)
     end
 
     def new

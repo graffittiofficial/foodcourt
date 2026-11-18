@@ -116,6 +116,31 @@ deliveries; customers see public Restaurants, their own orders, and Reviews
 they authored. Local search is also available on the corresponding list pages.
 Customer names, contact details, and delivery addresses are not search fields.
 
+## Authorization
+
+Controller authorization uses Pundit policies with `Current.account` as the
+principal. Collection actions must use the returned `policy_scope` relation,
+and record actions must authorize the scoped record. Records outside the
+current account or selected Organization/Restaurant scope return 404; explicit
+policy denials return 403. Model and service validations remain responsible for
+domain invariants such as order state transitions and report access rules.
+
+## Notifications
+
+Signed-in users and platform admins have an in-app notification inbox with an
+unread count and per-category settings. Notifications appear on page load or
+refresh, remain in the inbox for one year, and are then purged by Sidekiq. New
+categories are enabled by default; users can turn categories off in
+**Notification settings**. Existing email notifications continue unchanged.
+
+User categories cover report ready/failure and paused schedules, paid orders and
+order status, delivery assignment/progress, and team invitations/membership
+changes. Platform admins have a separate **Platform operations** category for
+dispatch and order exceptions, Stripe onboarding issues, invitation
+acceptance, and generic report-generation failures. Platform-admin report
+alerts contain no report or organization details and do not grant report
+access.
+
 Keep the server Google API key restricted to the required APIs and the browser
 key restricted to the app's allowed domains. Never place Stripe secrets in
 frontend assets or commit provider credentials.

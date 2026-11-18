@@ -1,6 +1,6 @@
 class ReportSchedulesController < ApplicationController
+  before_action :authorize_schedule_action
   before_action :require_management_access
-  before_action :set_schedule, only: %i[edit update pause resume destroy]
   before_action :require_schedule_management, only: %i[edit update pause resume destroy]
 
   def create
@@ -101,18 +101,25 @@ class ReportSchedulesController < ApplicationController
 
   private
 
+  def authorize_schedule_action
+    unless Current.user.is_a?(User) && (Current.user.staff? || Current.user.organization_admin?)
+      skip_authorization
+      return
+    end
+
+    if action_name == "create"
+      organization, restaurant = Reports::Access.resolve_scope(Current.user, params[:scope])
+      authorize ReportSchedule.new(organization: organization, restaurant: restaurant), :create?
+    else
+      @schedule = policy_scope(ReportSchedule).find(params[:id])
+      authorize @schedule, action_name == "update" ? :update? : "#{action_name}?"
+    end
+  end
+
   def require_management_access
     return if Current.user.is_a?(User) && (Current.user.staff? || Current.user.organization_admin?)
 
     head :forbidden
-  end
-
-  def set_schedule
-    organization_ids = Reports::Access.organizations_for(Current.user).select(:id)
-    restaurant_ids = Reports::Access.restaurants_for(Current.user).select(:id)
-    @schedule = ReportSchedule.where(organization_id: organization_ids, restaurant_id: nil)
-      .or(ReportSchedule.where(restaurant_id: restaurant_ids))
-      .find(params[:id])
   end
 
   def require_schedule_management

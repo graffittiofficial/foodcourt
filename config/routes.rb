@@ -14,6 +14,10 @@ Rails.application.routes.draw do
     patch :pause, on: :member
     patch :resume, on: :member
   end
+  resources :notifications, only: :index do
+    patch :read, on: :member
+  end
+  resource :notification_settings, only: %i[show update]
   get "search", to: "search#index", as: :search
 
   namespace :organization_admin, path: "organization" do

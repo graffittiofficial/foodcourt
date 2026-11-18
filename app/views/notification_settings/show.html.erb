@@ -1,0 +1,19 @@
+<div class="mx-auto max-w-2xl">
+  <p class="text-sm font-semibold uppercase tracking-wide text-orange-700">Preferences</p>
+  <h1 class="mt-1 text-3xl font-bold tracking-tight">Notification settings</h1>
+  <p class="mt-2 text-sm text-stone-600">Choose which in-app updates appear in your inbox. New categories are on by default.</p>
+
+  <%= form_with url: notification_settings_path, method: :patch, class: "mt-6 space-y-4" do |form| %>
+    <% @preferences.each do |category, enabled| %>
+      <label class="flex items-start gap-3 rounded-xl border border-stone-200 bg-white p-4">
+        <%= hidden_field_tag "preferences[#{category}]", "0", id: "hidden_preference_#{category}" %>
+        <%= check_box_tag "preferences[#{category}]", "1", enabled, class: "mt-1 size-4 rounded border-stone-300 text-orange-700 focus:ring-orange-700" %>
+        <span>
+          <span class="block font-semibold"><%= NotificationPreference::LABELS.fetch(category) %></span>
+          <span class="mt-1 block text-sm text-stone-600"><%= NotificationPreference::DESCRIPTIONS.fetch(category) %></span>
+        </span>
+      </label>
+    <% end %>
+    <%= form.submit "Save preferences", class: "cursor-pointer rounded-lg bg-stone-950 px-5 py-3 font-semibold text-white hover:bg-stone-700" %>
+  <% end %>
+</div>

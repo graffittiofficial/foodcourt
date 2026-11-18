@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_10_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_13_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -169,6 +169,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_10_090000) do
     t.datetime "archived_at"
     t.index ["restaurant_id", "name"], name: "index_menu_items_on_restaurant_id_and_name", unique: true, where: "(archived_at IS NULL)"
     t.index ["restaurant_id"], name: "index_menu_items_on_restaurant_id"
+  end
+
+  create_table "notification_preferences", force: :cascade do |t|
+    t.string "account_type", null: false
+    t.bigint "account_id", null: false
+    t.string "category", null: false
+    t.boolean "enabled", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_type", "account_id", "category"], name: "index_notification_preferences_on_account_and_category", unique: true
+  end
+
+  create_table "notifications", force: :cascade do |t|
+    t.string "recipient_type", null: false
+    t.bigint "recipient_id", null: false
+    t.string "category", null: false
+    t.string "event_type", null: false
+    t.string "event_key", null: false
+    t.string "title", null: false
+    t.text "body", null: false
+    t.string "path"
+    t.datetime "read_at"
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["expires_at"], name: "index_notifications_on_expires_at"
+    t.index ["recipient_type", "recipient_id", "created_at"], name: "index_notifications_on_recipient_and_created_at"
+    t.index ["recipient_type", "recipient_id", "event_key"], name: "index_notifications_on_recipient_and_event_key", unique: true
+    t.index ["recipient_type", "recipient_id", "read_at"], name: "index_notifications_on_recipient_and_read_at"
   end
 
   create_table "order_items", force: :cascade do |t|

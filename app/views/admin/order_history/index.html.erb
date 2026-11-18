@@ -9,20 +9,52 @@
   <%= link_to "Back to dashboard", admin_root_path, class: "font-semibold text-orange-700 hover:underline" %>
 </div>
 
-<%= render "shared/search_form", url: admin_order_history_path, query: @query, placeholder: "Search order ID, restaurant, driver, or status", preserve_params: request.query_parameters %>
+<%= form_with url: admin_order_history_path, method: :get, class: "mb-5 rounded-xl border border-stone-200 bg-white p-4 shadow-sm" do %>
+  <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div>
+      <%= label_tag :q, "Search", class: "mb-1 block text-sm font-semibold text-stone-700" %>
+      <%= search_field_tag :q, @query, placeholder: "Order ID, Restaurant, Driver, or status", class: "w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-stone-950 focus:outline-none focus:ring-2 focus:ring-stone-200" %>
+    </div>
+    <div>
+      <%= label_tag :range, "Created within", class: "mb-1 block text-sm font-semibold text-stone-700" %>
+      <%= select_tag :range, options_for_select([["Last 7 days", "7"], ["Last 30 days", "30"], ["Last 90 days", "90"]], @range), class: "w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-stone-950 focus:outline-none focus:ring-2 focus:ring-stone-200" %>
+    </div>
+    <div>
+      <%= label_tag :created_on, "Exact creation date", class: "mb-1 block text-sm font-semibold text-stone-700" %>
+      <%= date_field_tag :created_on, @created_on&.iso8601, class: "w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-stone-950 focus:outline-none focus:ring-2 focus:ring-stone-200" %>
+      <p class="mt-1 text-xs text-stone-500">An exact date takes precedence over the date range.</p>
+    </div>
+    <div>
+      <%= label_tag :status, "Kitchen status", class: "mb-1 block text-sm font-semibold text-stone-700" %>
+      <%= select_tag :status, options_for_select([["All statuses", ""]] + Order.statuses.keys.map { |status| [status.humanize, status] }, @status), class: "w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-stone-950 focus:outline-none focus:ring-2 focus:ring-stone-200" %>
+    </div>
+    <div>
+      <%= label_tag :delivery_status, "Delivery status", class: "mb-1 block text-sm font-semibold text-stone-700" %>
+      <%= select_tag :delivery_status, options_for_select([["All delivery statuses", ""]] + Order.delivery_statuses.keys.map { |status| [status.humanize, status] }, @delivery_status), class: "w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-stone-950 focus:outline-none focus:ring-2 focus:ring-stone-200" %>
+    </div>
+    <div>
+      <%= label_tag :restaurant_id, "Restaurant", class: "mb-1 block text-sm font-semibold text-stone-700" %>
+      <%= select_tag :restaurant_id, options_for_select([["All Restaurants", ""]] + @restaurants.map { |restaurant| [restaurant.name, restaurant.id] }, @restaurant_id), class: "w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-stone-950 focus:outline-none focus:ring-2 focus:ring-stone-200" %>
+    </div>
+  </div>
+  <div class="mt-4 flex flex-wrap gap-3">
+    <%= submit_tag "Apply filters", class: "cursor-pointer rounded-lg bg-stone-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-stone-800" %>
+    <%= link_to "Clear filters", admin_order_history_path(range: "7"), class: "rounded-lg border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-700 hover:bg-stone-100" %>
+  </div>
+<% end %>
 
 <% if @filters_active %>
   <div class="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm text-orange-950">
     <span>
       Filtered
       <%= " · “#{@query}”" if @query.present? %>
-      <%= " · last #{@range} days" if @range %>
       <%= " · created on #{l(@created_on, format: :long)}" if @created_on %>
+      <%= " · last #{@range} days" if @range && @created_on.nil? %>
       <%= " · #{@status.humanize} orders" if @status %>
       <%= " · #{@delivery_status.humanize} deliveries" if @delivery_status %>
       <%= " · #{@orders.first&.restaurant&.name || Restaurant.find(@restaurant_id).name}" if @restaurant_id %>
     </span>
-    <%= link_to "Clear filters", admin_order_history_path, class: "font-semibold underline" %>
+    <%= link_to "Clear filters", admin_order_history_path(range: "7"), class: "font-semibold underline" %>
   </div>
 <% end %>
 

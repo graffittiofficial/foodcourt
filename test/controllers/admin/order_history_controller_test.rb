@@ -56,8 +56,8 @@ class Admin::OrderHistoryControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "tbody tr", count: 1
     assert_select "tbody", text: /Order ##{matching.id}/
-    assert_select "input[name='status'][value='completed']"
-    assert_select "input[name='range'][value='7']"
+    assert_select "select[name='status'] option[selected][value='completed']"
+    assert_select "select[name='range'] option[selected][value='7']"
   end
 
   test "order history paginates newest-first in pages of 25" do
@@ -87,6 +87,54 @@ class Admin::OrderHistoryControllerTest < ActionDispatch::IntegrationTest
     get admin_order_history_path, params: { status: "unknown" }
 
     assert_response :bad_request
+  end
+
+  test "history displays inline filters and defaults to the last seven days" do
+    recent = create_order(
+      restaurant: @restaurant,
+      status: :pending,
+      customer_name: "Recent Customer",
+      created_at: Time.current
+    )
+    create_order(
+      restaurant: @restaurant,
+      status: :completed,
+      customer_name: "Old Customer",
+      created_at: 10.days.ago
+    )
+
+    get admin_order_history_path
+
+    assert_response :success
+    assert_select "form[action='#{admin_order_history_path}']" do
+      assert_select "input[name='q']"
+      assert_select "select[name='range']" do
+        assert_select "option[selected][value='7']"
+      end
+      assert_select "input[name='created_on'][type='date']"
+      assert_select "select[name='status']"
+      assert_select "select[name='delivery_status']"
+      assert_select "select[name='restaurant_id']"
+      assert_select "input[type='submit'][value='Apply filters']"
+    end
+    assert_select "tbody", text: /Order ##{recent.id}/
+    assert_select "tbody", text: /Old Customer/, count: 0
+  end
+
+  test "an exact creation date overrides the selected range" do
+    old_date = 10.days.ago.to_date
+    old_order = create_order(
+      restaurant: @restaurant,
+      status: :completed,
+      customer_name: "Exact Date Customer",
+      created_at: old_date.in_time_zone + 12.hours
+    )
+
+    get admin_order_history_path, params: { range: "7", created_on: old_date.iso8601 }
+
+    assert_response :success
+    assert_select "tbody", text: /Order ##{old_order.id}/
+    assert_select "tbody", text: /Exact Date Customer/
   end
 
   private

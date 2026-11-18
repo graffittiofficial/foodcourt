@@ -41,8 +41,9 @@ module Admin
         Organization.includes(:restaurants, :organization_memberships).order(:name),
         @query
       )
+      @organizations = policy_scope(@organizations)
       @organization ||= Organization.new
-      @invitations = Invitation.outstanding.organization_admin.includes(:organization).order(:created_at)
+      @invitations = policy_scope(Invitation.outstanding.organization_admin.includes(:organization).order(:created_at))
     end
   end
 end

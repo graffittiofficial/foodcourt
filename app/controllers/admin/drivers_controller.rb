@@ -3,6 +3,7 @@ module Admin
     def index
       @query = params[:q].to_s.strip
       @drivers = Search::Filter.drivers(User.driver.order(:name, :email_address), @query)
+      @drivers = policy_scope(@drivers)
     end
 
     def new

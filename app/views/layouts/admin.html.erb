@@ -12,7 +12,11 @@
     { label: "Drivers", path: admin_drivers_path, active_prefix: "/admin/drivers", icon: :people },
     { label: "Reviews", path: admin_reviews_path, active_prefix: "/admin/reviews", icon: :reviews }
   ] },
-  { label: "Tools", links: [ { label: "Search", path: search_path, icon: :search } ] }
+  { label: "Tools", links: [ { label: "Search", path: search_path, icon: :search } ] },
+  { label: "Updates", links: [
+    { label: notification_unread_count.positive? ? "Notifications (#{notification_unread_count})" : "Notifications", path: notifications_path, icon: :notifications },
+    { label: "Notification settings", path: notification_settings_path, icon: :settings }
+  ] }
 ] %>
 <!DOCTYPE html>
 <html>
